@@ -1,83 +1,68 @@
 # SnowAngel - Accessibility-First Snow Removal Marketplace
 
 ## Overview
+SnowAngel connects "Requesters" (elderly, disabled, or people trapped by snow) with "Helpers" (neighbors/students) who can shovel for cash. The unique selling point is Accessibility Priority.
 
-SnowAngel is a community-driven marketplace that connects people who need snow removal services with helpful neighbors willing to shovel. The platform emphasizes accessibility, enabling elderly or mobility-impaired individuals to request help while providing earning opportunities for local helpers.
+## Key Features
+- **User Roles**: Two distinct user types - Requesters and Helpers
+- **Job Posting**: Requesters can select services, set priority, and set reward price
+- **Job Discovery**: Helpers can view, sort, and filter available jobs
+- **Vibe Check Filter**: "Chill" (low urgency) vs "Hustle" (high priority/high pay)
+- **Workflow**: Claim a job → View details/Address → Mark as Complete
 
-The application is built as a full-stack TypeScript project with a React frontend and Express backend, using an in-memory storage system that can be migrated to PostgreSQL.
+## Visual Design
+- **UI Style**: Glassmorphism with frosted glass effects
+- **Primary Color**: Icy Blue (#5D9CB3)
+- **Secondary Color**: Priority Orange (#E68A5C)
+- **Mascot**: Yeti character with sunglasses
+- **Animations**: Snowfall background particles using Framer Motion
 
-## User Preferences
+## Tech Stack
+- **Frontend**: React, TypeScript, Tailwind CSS, Framer Motion
+- **Backend**: Node.js, Express
+- **Database**: In-memory storage (MemStorage)
+- **State Management**: TanStack Query (React Query)
 
-Preferred communication style: Simple, everyday language.
-
-## System Architecture
-
-### Frontend Architecture
-- **Framework**: React 18 with TypeScript
-- **Routing**: Wouter (lightweight React router)
-- **State Management**: TanStack React Query for server state
-- **UI Components**: shadcn/ui component library built on Radix UI primitives
-- **Styling**: Tailwind CSS with custom icy/snow theme and CSS variables for theming
-- **Animations**: Framer Motion for smooth transitions and micro-interactions
-- **Build Tool**: Vite with hot module replacement
-
-### Backend Architecture
-- **Framework**: Express 5 on Node.js
-- **API Design**: RESTful JSON API with `/api` prefix
-- **Authentication**: Simple email/password (demo implementation without hashing)
-- **Validation**: Zod schemas with drizzle-zod for type-safe validation
-
-### Data Layer
-- **ORM**: Drizzle ORM with PostgreSQL dialect
-- **Schema Location**: `shared/schema.ts` contains all table definitions
-- **Current Storage**: In-memory storage (`MemStorage` class) with demo seed data
-- **Database Ready**: Drizzle config points to `DATABASE_URL` for PostgreSQL migration
-- **Key Entities**: Users (requesters/helpers) and Jobs (snow removal requests)
-
-### Project Structure
+## Project Structure
 ```
-├── client/           # React frontend
-│   └── src/
-│       ├── components/   # UI components (job cards, forms, modals)
-│       ├── pages/        # Route pages
-│       ├── hooks/        # Custom React hooks
-│       └── lib/          # Utilities and query client
-├── server/           # Express backend
-│   ├── routes.ts     # API endpoint definitions
-│   ├── storage.ts    # Data access layer
-│   └── vite.ts       # Development server integration
-├── shared/           # Shared code between client/server
-│   └── schema.ts     # Drizzle schema and Zod types
-└── migrations/       # Drizzle database migrations
+client/
+  src/
+    components/
+      yeti-mascot.tsx      - SVG Yeti mascot component
+      snowfall-background.tsx - Animated snowfall
+      role-selector.tsx    - GET HELP / I CAN SHOVEL toggle
+      vibe-check.tsx       - Chill / Hustle filter
+      job-card.tsx         - Job listing card
+      job-form.tsx         - Job posting form
+      job-details-modal.tsx - Full job details modal
+      sort-tabs.tsx        - Nearest/Highest Paid/Urgency tabs
+    pages/
+      home.tsx             - Main application page
+server/
+  routes.ts              - API endpoints
+  storage.ts             - In-memory data storage
+shared/
+  schema.ts              - Data models and types
 ```
 
-### Key Design Patterns
-- **Shared Types**: Schema definitions in `shared/` provide type safety across frontend and backend
-- **Path Aliases**: `@/` maps to client/src, `@shared/` maps to shared/
-- **API Client**: Centralized fetch wrapper in `queryClient.ts` with error handling
-- **Component Composition**: shadcn/ui patterns with Radix primitives for accessibility
+## API Endpoints
+- `POST /api/auth/login` - User login
+- `POST /api/auth/register` - User registration
+- `GET /api/jobs` - List all jobs
+- `POST /api/jobs` - Create new job
+- `PATCH /api/jobs/:id/claim` - Claim a job
+- `PATCH /api/jobs/:id/complete` - Mark job complete
 
-## External Dependencies
+## Running the Application
+The application starts with `npm run dev` which runs both the Express backend and Vite frontend on port 5000.
 
-### UI Framework
-- **Radix UI**: Complete suite of accessible, unstyled components
-- **shadcn/ui**: Pre-built component implementations using Radix
-- **Tailwind CSS**: Utility-first CSS with custom theme configuration
+## Services Available
+- Driveway
+- Sidewalk
+- Walkway
+- Stairs
+- Generator Access
 
-### Database & ORM
-- **Drizzle ORM**: Type-safe SQL query builder
-- **PostgreSQL**: Target database (configured via `DATABASE_URL`)
-- **connect-pg-simple**: PostgreSQL session store (available for session management)
-
-### State & Data Fetching
-- **TanStack React Query**: Server state management and caching
-- **Zod**: Runtime type validation for API requests
-
-### Animation & UX
-- **Framer Motion**: Declarative animations and gestures
-- **Lucide React**: Icon library
-
-### Development Tools
-- **Vite**: Frontend build tool with HMR
-- **esbuild**: Server bundling for production
-- **tsx**: TypeScript execution for development
+## Urgency Tiers
+- **Tier 1 (Priority)**: Accessibility priority jobs - shown in orange with pulse animation
+- **Tier 2 (Standard)**: Regular jobs - shown in blue

@@ -173,6 +173,7 @@ export class MemStorage implements IStorage {
       id,
       helperId: null,
       status: "available",
+      isPriority: insertJob.isPriority ?? false,
       createdAt: new Date(),
     };
     this.jobs.set(id, job);
