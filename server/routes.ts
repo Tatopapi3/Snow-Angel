@@ -13,18 +13,26 @@ export async function registerRoutes(
   app.post("/api/auth/login", async (req, res) => {
     try {
       const { email, password } = req.body;
-      
+
       if (!email || !password) {
         return res.status(400).json({ error: "Email and password required" });
       }
 
       const user = await storage.getUserByEmail(email);
-      
+
       if (!user || user.password !== password) {
         return res.status(401).json({ error: "Invalid credentials" });
       }
 
-      res.json({ id: user.id, email: user.email, name: user.name, role: user.role });
+      res.json({
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        phone: user.phone,
+        accessibilityTags: user.accessibilityTags,
+        isVerified: user.isVerified
+      });
     } catch (error) {
       res.status(500).json({ error: "Login failed" });
     }
@@ -34,14 +42,22 @@ export async function registerRoutes(
   app.post("/api/auth/register", async (req, res) => {
     try {
       const validatedData = insertUserSchema.parse(req.body);
-      
+
       const existingUser = await storage.getUserByEmail(validatedData.email);
       if (existingUser) {
         return res.status(400).json({ error: "Email already registered" });
       }
 
       const user = await storage.createUser(validatedData);
-      res.status(201).json({ id: user.id, email: user.email, name: user.name, role: user.role });
+      res.status(201).json({
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        phone: user.phone,
+        accessibilityTags: user.accessibilityTags,
+        isVerified: user.isVerified
+      });
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: "Invalid user data", details: error.errors });
@@ -121,7 +137,7 @@ export async function registerRoutes(
   app.patch("/api/jobs/:id/complete", async (req, res) => {
     try {
       const job = await storage.getJob(req.params.id);
-      
+
       if (!job) {
         return res.status(404).json({ error: "Job not found" });
       }
@@ -133,6 +149,35 @@ export async function registerRoutes(
       const updatedJob = await storage.updateJob(req.params.id, {
         status: "completed",
       });
+
+      if (!updatedJob) {
+        return res.status(500).json({ error: "Failed to update job" });
+      }
+
+      // Automatically trigger payment processing after job completion
+      // In a real system, this would happen asynchronously
+      try {
+        const paymentResult = {
+          jobId: updatedJob.id,
+          helperId: updatedJob.helperId,
+          requesterId: updatedJob.requesterId,
+          amount: updatedJob.price,
+          grossAmount: updatedJob.price,
+          serviceFee: parseFloat((updatedJob.price * 0.075).toFixed(2)), // 7.5% service fee
+          netPaymentToHelper: parseFloat((updatedJob.price - (updatedJob.price * 0.075)).toFixed(2)),
+          transactionId: `txn_${Date.now()}_${updatedJob.id}`,
+          status: "processed",
+          processedAt: new Date()
+        };
+
+        // Update job with payment information
+        await storage.updateJob(req.params.id, {
+          paymentInfo: paymentResult
+        });
+      } catch (paymentError) {
+        console.error("Payment processing error:", paymentError);
+        // Don't fail the job completion if payment processing fails
+      }
 
       res.json(updatedJob);
     } catch (error) {
@@ -157,6 +202,69 @@ export async function registerRoutes(
       res.json(jobs);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch jobs" });
+    }
+  });
+
+  // Update user profile
+  app.patch("/api/users/:id", async (req, res) => {
+    try {
+      const userId = req.params.id;
+      const { phone, accessibilityTags } = req.body;
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const updatedUser = await storage.updateUser(userId, { phone, accessibilityTags });
+      res.json(updatedUser);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update user profile" });
+    }
+  });
+
+  // Process payment for completed job
+  app.post("/api/payments/process", async (req, res) => {
+    try {
+      const { jobId, helperId, requesterId, amount } = req.body;
+
+      if (!jobId || !helperId || !requesterId || !amount) {
+        return res.status(400).json({ error: "Missing required payment fields" });
+      }
+
+      // Get the job to verify it's completed
+      const job = await storage.getJob(jobId);
+      if (!job || job.status !== "completed") {
+        return res.status(400).json({ error: "Job must be completed to process payment" });
+      }
+
+      // Calculate service fee (5-10% as specified in PRD)
+      const serviceFeePercentage = 0.075; // 7.5% as middle ground
+      const serviceFee = amount * serviceFeePercentage;
+      const helperPayment = amount - serviceFee;
+
+      // In a real system, this would integrate with a payment processor like Stripe
+      // For this MVP, we'll just simulate the payment processing
+      const paymentResult = {
+        jobId,
+        helperId,
+        requesterId,
+        grossAmount: amount,
+        serviceFee: parseFloat(serviceFee.toFixed(2)),
+        netPaymentToHelper: parseFloat(helperPayment.toFixed(2)),
+        transactionId: `txn_${Date.now()}`,
+        status: "processed",
+        processedAt: new Date()
+      };
+
+      // Update job with payment information
+      await storage.updateJob(jobId, {
+        paymentInfo: paymentResult
+      });
+
+      res.json(paymentResult);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to process payment" });
     }
   });
 

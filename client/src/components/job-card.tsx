@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { MapPin, Clock, DollarSign, Home, Footprints, Route, ArrowUpDown, Zap, Check } from "lucide-react";
+import { MapPin, Clock, DollarSign, Home, Footprints, Route, ArrowUpDown, Check, Accessibility, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Job } from "@shared/schema";
@@ -16,19 +16,24 @@ interface JobCardProps {
 const serviceIcons: Record<string, typeof Home> = {
   driveway: Home,
   sidewalk: Footprints,
-  walkway: Route,
+  curb_ramp: Route,
   stairs: ArrowUpDown,
-  generator: Zap,
+};
+
+const priorityTagIcons: Record<string, typeof Accessibility> = {
+  accessibility: Accessibility,
+  elderly: User,
+  urgent: Clock,
 };
 
 export function JobCard({ job, distance, onClaim, onComplete, onViewDetails, showActions = true }: JobCardProps) {
-  const isUrgent = job.isPriority;
-  const tier = isUrgent ? 1 : 2;
+  const isPriority = job.isPriority;
+  const tier = isPriority ? 1 : 2;
 
   return (
     <motion.div
       className={`glass-card rounded-xl p-4 relative overflow-visible ${
-        isUrgent ? "ring-2 ring-secondary/50 animate-priority-pulse" : ""
+        isPriority ? "ring-2 ring-secondary/50 animate-priority-pulse" : ""
       }`}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
@@ -36,20 +41,20 @@ export function JobCard({ job, distance, onClaim, onComplete, onViewDetails, sho
       transition={{ duration: 0.2 }}
       data-testid={`card-job-${job.id}`}
     >
-      {/* Tier Badge */}
+      {/* Priority Badge */}
       <div className="absolute -top-2 -right-2">
-        <Badge 
-          className={`${tier === 1 ? "tier-1" : "tier-2"} px-2 py-0.5 text-xs font-bold`}
-          data-testid={`badge-tier-${job.id}`}
+        <Badge
+          className={`${isPriority ? "tier-1" : "tier-2"} px-2 py-0.5 text-xs font-bold`}
+          data-testid={`badge-priority-${job.id}`}
         >
-          Tier {tier} Urgency
+          {isPriority ? "Priority" : "Standard"}
         </Badge>
       </div>
 
       {/* Status Badge */}
       {job.status !== "available" && (
         <div className="absolute -top-2 left-2">
-          <Badge 
+          <Badge
             variant={job.status === "completed" ? "default" : "secondary"}
             className="px-2 py-0.5 text-xs font-semibold"
             data-testid={`badge-status-${job.id}`}
@@ -63,13 +68,32 @@ export function JobCard({ job, distance, onClaim, onComplete, onViewDetails, sho
         {/* Title and Requester */}
         <div>
           <h3 className="font-bold text-foreground text-base leading-tight" data-testid={`text-job-title-${job.id}`}>
-            {isUrgent ? "URGENT: " : ""}
+            {isPriority ? "MOBILITY CRITICAL: " : ""}
             {job.services.map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(" + ")} Needed
           </h3>
           <p className="text-sm text-muted-foreground mt-0.5" data-testid={`text-requester-${job.id}`}>
             - {job.requesterName}
           </p>
         </div>
+
+        {/* Priority Tags */}
+        {job.priorityTags && job.priorityTags.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {job.priorityTags.map((tag) => {
+              const TagIcon = priorityTagIcons[tag] || Clock;
+              return (
+                <div
+                  key={tag}
+                  className="glass rounded-lg p-2 flex items-center gap-1 min-w-[80px]"
+                  data-testid={`priority-tag-${tag}-${job.id}`}
+                >
+                  <TagIcon className="w-4 h-4 text-red-500" />
+                  <span className="text-xs text-muted-foreground capitalize">{tag}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* Services Icons */}
         <div className="flex flex-wrap gap-2">
@@ -96,7 +120,7 @@ export function JobCard({ job, distance, onClaim, onComplete, onViewDetails, sho
               <span>{distance.toFixed(1)} miles away</span>
             </div>
           )}
-          
+
           <div className="flex items-center gap-1 font-bold text-primary" data-testid={`text-price-${job.id}`}>
             <DollarSign className="w-4 h-4" />
             <span>${job.price.toFixed(0)}</span>

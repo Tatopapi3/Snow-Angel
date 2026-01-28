@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { X, MapPin, DollarSign, Home, Footprints, Route, ArrowUpDown, Zap, Clock, User } from "lucide-react";
+import { X, MapPin, DollarSign, Home, Footprints, Route, ArrowUpDown, Clock, User, Accessibility } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { Job } from "@shared/schema";
@@ -14,15 +14,20 @@ interface JobDetailsModalProps {
 const serviceIcons: Record<string, typeof Home> = {
   driveway: Home,
   sidewalk: Footprints,
-  walkway: Route,
+  curb_ramp: Route,
   stairs: ArrowUpDown,
-  generator: Zap,
+};
+
+const priorityTagIcons: Record<string, typeof Accessibility> = {
+  accessibility: Accessibility,
+  elderly: User,
+  urgent: Clock,
 };
 
 export function JobDetailsModal({ job, onClose, onClaim, isLoading }: JobDetailsModalProps) {
   if (!job) return null;
 
-  const tier = job.isPriority ? 1 : 2;
+  const isPriority = job.isPriority;
 
   return (
     <AnimatePresence>
@@ -58,18 +63,18 @@ export function JobDetailsModal({ job, onClose, onClaim, isLoading }: JobDetails
             <X className="w-5 h-5" />
           </button>
 
-          {/* Tier Badge */}
+          {/* Priority Badge */}
           <div className="mb-4">
-            <Badge 
-              className={`${tier === 1 ? "tier-1" : "tier-2"} px-3 py-1 font-bold`}
+            <Badge
+              className={`${isPriority ? "tier-1" : "tier-2"} px-3 py-1 font-bold`}
             >
-              Tier {tier} Urgency
+              {isPriority ? "Mobility Critical Priority" : "Standard Request"}
             </Badge>
           </div>
 
           {/* Title */}
           <h2 className="text-xl font-bold text-foreground mb-1" data-testid="text-modal-title">
-            {job.isPriority ? "URGENT: " : ""}
+            {isPriority ? "MOBILITY CRITICAL: " : ""}
             {job.services.map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(" + ")} Needed
           </h2>
 
@@ -78,6 +83,27 @@ export function JobDetailsModal({ job, onClose, onClaim, isLoading }: JobDetails
             <User className="w-4 h-4" />
             <span className="text-sm">{job.requesterName}</span>
           </div>
+
+          {/* Priority Tags */}
+          {job.priorityTags && job.priorityTags.length > 0 && (
+            <div className="mb-4">
+              <h3 className="text-sm font-semibold mb-2 text-foreground/80">Priority Tags</h3>
+              <div className="flex flex-wrap gap-2">
+                {job.priorityTags.map((tag) => {
+                  const TagIcon = priorityTagIcons[tag] || Clock;
+                  return (
+                    <div
+                      key={tag}
+                      className="glass rounded-lg p-2.5 flex items-center gap-2"
+                    >
+                      <TagIcon className="w-5 h-5 text-red-500" />
+                      <span className="text-sm capitalize font-medium">{tag}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Services */}
           <div className="mb-4">
@@ -97,6 +123,14 @@ export function JobDetailsModal({ job, onClose, onClaim, isLoading }: JobDetails
               })}
             </div>
           </div>
+
+          {/* Notes */}
+          {job.notes && job.notes.trim() !== "" && (
+            <div className="glass rounded-xl p-4 mb-4">
+              <h3 className="text-sm font-semibold mb-2 text-foreground/80">Additional Information</h3>
+              <p className="text-sm text-muted-foreground">{job.notes}</p>
+            </div>
+          )}
 
           {/* Address */}
           <div className="glass rounded-xl p-4 mb-4">

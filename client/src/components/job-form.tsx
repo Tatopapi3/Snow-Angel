@@ -1,20 +1,22 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Home, Footprints, Route, ArrowUpDown, Zap, DollarSign, MapPin, AlertTriangle } from "lucide-react";
+import { Home, Footprints, Route, ArrowUpDown, DollarSign, MapPin, AlertTriangle, Clock, User, Accessibility } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { serviceOptions } from "@shared/schema";
+import { Textarea } from "@/components/ui/textarea";
+import { serviceOptions, priorityTagOptions } from "@shared/schema";
 
 interface JobFormProps {
   onSubmit: (data: {
     services: string[];
+    priorityTags: string[];
     isPriority: boolean;
     price: number;
     address: string;
     requesterName: string;
+    notes?: string;
   }) => void;
   isLoading?: boolean;
 }
@@ -22,17 +24,23 @@ interface JobFormProps {
 const serviceIcons: Record<string, typeof Home> = {
   driveway: Home,
   sidewalk: Footprints,
-  walkway: Route,
+  curb_ramp: Route,
   stairs: ArrowUpDown,
-  generator: Zap,
+};
+
+const priorityTagIcons: Record<string, typeof Accessibility> = {
+  accessibility: Accessibility,
+  elderly: User,
+  urgent: Clock,
 };
 
 export function JobForm({ onSubmit, isLoading }: JobFormProps) {
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
-  const [isPriority, setIsPriority] = useState(false);
+  const [selectedPriorityTags, setSelectedPriorityTags] = useState<string[]>([]);
   const [price, setPrice] = useState<string>("25");
   const [address, setAddress] = useState("");
   const [requesterName, setRequesterName] = useState("");
+  const [notes, setNotes] = useState("");
 
   const toggleService = (serviceId: string) => {
     setSelectedServices((prev) =>
@@ -42,16 +50,29 @@ export function JobForm({ onSubmit, isLoading }: JobFormProps) {
     );
   };
 
+  const togglePriorityTag = (tagId: string) => {
+    setSelectedPriorityTags((prev) =>
+      prev.includes(tagId)
+        ? prev.filter((t) => t !== tagId)
+        : [...prev, tagId]
+    );
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedServices.length === 0 || !address || !requesterName) return;
-    
+
+    // Determine if this is a priority job based on selected tags
+    const isPriority = selectedPriorityTags.some(tag => tag === "accessibility" || tag === "elderly");
+
     onSubmit({
       services: selectedServices,
+      priorityTags: selectedPriorityTags,
       isPriority,
       price: parseFloat(price) || 25,
       address,
       requesterName,
+      notes,
     });
   };
 
@@ -59,11 +80,11 @@ export function JobForm({ onSubmit, isLoading }: JobFormProps) {
     <Card className="glass-card border-0 shadow-xl" data-testid="form-job-post">
       <CardHeader className="pb-4">
         <CardTitle className="text-xl font-bold text-center text-foreground">
-          Start a Snow Quest
+          Request Snow Removal Help
         </CardTitle>
-        <p className="text-sm text-muted-foreground text-center">(Get Help)</p>
+        <p className="text-sm text-muted-foreground text-center">Restore your mobility and dignity</p>
       </CardHeader>
-      
+
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Requester Name */}
@@ -99,12 +120,12 @@ export function JobForm({ onSubmit, isLoading }: JobFormProps) {
 
           {/* Services Selection */}
           <div className="space-y-3">
-            <Label className="text-sm font-medium">Select Services Needed</Label>
-            <div className="grid grid-cols-3 gap-2">
+            <Label className="text-sm font-medium">Select Areas to Clear</Label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {serviceOptions.map((service) => {
                 const Icon = serviceIcons[service.id];
                 const isSelected = selectedServices.includes(service.id);
-                
+
                 return (
                   <motion.button
                     key={service.id}
@@ -126,11 +147,57 @@ export function JobForm({ onSubmit, isLoading }: JobFormProps) {
             </div>
           </div>
 
+          {/* Priority Tags */}
+          <div className="space-y-3">
+            <Label className="text-sm font-medium">Priority Tags (Optional)</Label>
+            <p className="text-xs text-muted-foreground">Apply tags to provide context about your situation</p>
+            <div className="grid grid-cols-3 gap-2">
+              {priorityTagOptions.map((tag) => {
+                const Icon = priorityTagIcons[tag.id];
+                const isSelected = selectedPriorityTags.includes(tag.id);
+
+                return (
+                  <motion.button
+                    key={tag.id}
+                    type="button"
+                    onClick={() => togglePriorityTag(tag.id)}
+                    className={`p-3 rounded-xl flex flex-col items-center gap-2 transition-all ${
+                      isSelected
+                        ? "bg-secondary text-secondary-foreground shadow-lg"
+                        : "glass hover-elevate"
+                    }`}
+                    whileTap={{ scale: 0.95 }}
+                    data-testid={`button-priority-tag-${tag.id}`}
+                  >
+                    <Icon className="w-6 h-6" />
+                    <span className="text-xs font-medium">{tag.label.split(' ')[1]}</span>
+                  </motion.button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Notes */}
+          <div className="space-y-2">
+            <Label htmlFor="notes" className="text-sm font-medium">
+              Additional Information
+            </Label>
+            <Textarea
+              id="notes"
+              placeholder="Any special instructions or accessibility needs..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="glass"
+              rows={3}
+              data-testid="textarea-notes"
+            />
+          </div>
+
           {/* Price */}
           <div className="space-y-2">
             <Label htmlFor="price" className="text-sm font-medium flex items-center gap-2">
               <DollarSign className="w-4 h-4" />
-              Reward Price
+              Offered Amount
             </Label>
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
@@ -147,29 +214,6 @@ export function JobForm({ onSubmit, isLoading }: JobFormProps) {
             </div>
           </div>
 
-          {/* Priority Toggle */}
-          <div className={`glass rounded-xl p-4 transition-all ${isPriority ? "ring-2 ring-secondary" : ""}`}>
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className={`p-2 rounded-lg ${isPriority ? "bg-secondary text-secondary-foreground" : "bg-muted"}`}>
-                  <AlertTriangle className="w-5 h-5" />
-                </div>
-                <div>
-                  <Label htmlFor="priority" className="text-sm font-semibold cursor-pointer">
-                    Accessibility Priority
-                  </Label>
-                  <p className="text-xs text-muted-foreground">Tier 1 Urgency - Get help faster</p>
-                </div>
-              </div>
-              <Switch
-                id="priority"
-                checked={isPriority}
-                onCheckedChange={setIsPriority}
-                data-testid="switch-priority"
-              />
-            </div>
-          </div>
-
           {/* Submit Button */}
           <Button
             type="submit"
@@ -178,7 +222,7 @@ export function JobForm({ onSubmit, isLoading }: JobFormProps) {
             disabled={selectedServices.length === 0 || !address || !requesterName || isLoading}
             data-testid="button-submit-job"
           >
-            {isLoading ? "Posting..." : "Post Snow Quest"}
+            {isLoading ? "Posting..." : "Request Help Now"}
           </Button>
         </form>
       </CardContent>

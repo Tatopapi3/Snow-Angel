@@ -18,7 +18,7 @@ function calculateDistance(lat1: number, lng1: number, lat2: number, lng2: numbe
   const R = 3959; // Earth's radius in miles
   const dLat = (lat2 - lat1) * Math.PI / 180;
   const dLng = (lng2 - lng1) * Math.PI / 180;
-  const a = 
+  const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
     Math.sin(dLng / 2) * Math.sin(dLng / 2);
@@ -30,7 +30,7 @@ export default function Home() {
   const { toast } = useToast();
   const [role, setRole] = useState<"requester" | "helper">("helper");
   const [vibe, setVibe] = useState<"chill" | "hustle">("chill");
-  const [sort, setSort] = useState<SortOption>("nearest");
+  const [sort, setSort] = useState<SortOption>("priority"); // Default to priority sorting
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
 
   // Mock user location (San Francisco)
@@ -43,10 +43,12 @@ export default function Home() {
   const createJobMutation = useMutation({
     mutationFn: async (data: {
       services: string[];
+      priorityTags: string[];
       isPriority: boolean;
       price: number;
       address: string;
       requesterName: string;
+      notes?: string;
     }) => {
       return apiRequest("POST", "/api/jobs", {
         ...data,
@@ -58,7 +60,7 @@ export default function Home() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/jobs"] });
       toast({
-        title: "Snow Quest Posted!",
+        title: "Snow Removal Request Posted!",
         description: "Your request has been posted. Helpers will see it soon!",
       });
     },
@@ -137,7 +139,7 @@ export default function Home() {
         return withDistance.sort((a, b) => a.distance - b.distance);
       case "highest_paid":
         return withDistance.sort((a, b) => b.price - a.price);
-      case "urgency":
+      case "priority":
         return withDistance.sort((a, b) => {
           if (a.isPriority && !b.isPriority) return -1;
           if (!a.isPriority && b.isPriority) return 1;

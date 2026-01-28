@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
-import { MapPin, DollarSign, AlertCircle } from "lucide-react";
+import { MapPin, DollarSign, AlertCircle, Accessibility } from "lucide-react";
 
-export type SortOption = "nearest" | "highest_paid" | "urgency";
+export type SortOption = "nearest" | "highest_paid" | "priority";
 
 interface SortTabsProps {
   activeSort: SortOption;
@@ -11,7 +11,7 @@ interface SortTabsProps {
 const sortOptions: { id: SortOption; label: string; icon: typeof MapPin }[] = [
   { id: "nearest", label: "Nearest", icon: MapPin },
   { id: "highest_paid", label: "Highest Paid", icon: DollarSign },
-  { id: "urgency", label: "Tier 1 Urgency", icon: AlertCircle },
+  { id: "priority", label: "Priority First", icon: Accessibility },
 ];
 
 export function SortTabs({ activeSort, onSortChange }: SortTabsProps) {
@@ -20,14 +20,14 @@ export function SortTabs({ activeSort, onSortChange }: SortTabsProps) {
       {sortOptions.map((option) => {
         const isActive = activeSort === option.id;
         const Icon = option.icon;
-        
+
         return (
           <motion.button
             key={option.id}
             onClick={() => onSortChange(option.id)}
             className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
               isActive
-                ? option.id === "urgency"
+                ? option.id === "priority"
                   ? "bg-secondary text-secondary-foreground shadow-md"
                   : "bg-primary text-primary-foreground shadow-md"
                 : "text-muted-foreground hover:text-foreground"
