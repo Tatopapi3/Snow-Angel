@@ -94,7 +94,9 @@ app.use((req, res, next) => {
     {
       port,
       host: "0.0.0.0",
-      reusePort: true,
+      // SO_REUSEPORT is only supported on Linux (Replit). On macOS/Windows it makes
+      // listen() fail with ENOTSUP, so the app could not run locally.
+      ...(process.platform === "linux" ? { reusePort: true } : {}),
     },
     () => {
       log(`serving on port ${port}`);

@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Job, type InsertJob } from "@shared/schema";
+import { type User, type InsertUser, type Job, type InsertJob } from "../shared/schema.js";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
