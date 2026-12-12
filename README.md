@@ -68,7 +68,9 @@ npm run dev
 Open <http://localhost:5000>. The Express server and the Vite client run on the same port.
 Set `PORT` to use a different one.
 
-Other scripts: `npm run check` (type-check) and `npm run build` (production build).
+Other scripts: `npm run check` (type-check), `npm test` (API tests that boot the real server
+in-process, no database needed) and `npm run build` (production build). GitHub Actions runs
+all three on every push.
 
 ## API
 
@@ -98,7 +100,9 @@ api/index.ts       Vercel serverless entry that mounts the same Express routes
   startup. Restarting the server resets it. On Vercel, each serverless instance has its
   own memory, so a job you post may not appear on a later request. A real deployment
   would need a database.
-- **Demo authentication.** Passwords are stored and compared in plain text. This is a
-  prototype and is not safe for real accounts.
-- **Payments are simulated.** The payments endpoint calculates a 7.5% service fee and
-  records a fake transaction on the job. No payment processor is connected and no money moves.
+- **Demo authentication.** Passwords are hashed with scrypt and never returned by the API,
+  but there are no sessions or tokens: the client just remembers who you are, and endpoints
+  such as claim, complete and profile update do not check the caller. Fine for a demo, not
+  for real accounts.
+- **Payments are simulated.** The fee (7.5%) is calculated from the stored job price, never
+  from the request, and a job can only be paid once. It records a fake transaction on the job. No payment processor is connected and no money moves.

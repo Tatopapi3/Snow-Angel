@@ -1,5 +1,6 @@
 import { type User, type InsertUser, type Job, type InsertJob } from "../shared/schema.js";
 import { randomUUID } from "crypto";
+import { hashPassword } from "./password.js";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -28,12 +29,15 @@ export class MemStorage implements IStorage {
   }
 
   private seedDemoData() {
+    // Seed accounts share one demo password, stored hashed like any other.
+    const demoPasswordHash = hashPassword("demo123");
+
     // Create demo users
     const requester1: User = {
       id: "demo-user-1",
       email: "mrs.thompson@example.com",
       name: "Mrs. Thompson",
-      password: "demo123",
+      password: demoPasswordHash,
       role: "requester",
       phone: "+1234567890",
       accessibilityTags: ["elderly"],
@@ -44,7 +48,7 @@ export class MemStorage implements IStorage {
       id: "demo-user-2",
       email: "mr.johnson@example.com",
       name: "Mr. Johnson",
-      password: "demo123",
+      password: demoPasswordHash,
       role: "requester",
       phone: "+1234567891",
       accessibilityTags: ["wheelchair_user"],
@@ -55,7 +59,7 @@ export class MemStorage implements IStorage {
       id: "demo-helper-1",
       email: "helper@example.com",
       name: "Alex Helper",
-      password: "demo123",
+      password: demoPasswordHash,
       role: "helper",
       phone: "+1234567892",
       accessibilityTags: [],

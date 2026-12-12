@@ -3,24 +3,26 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage.js";
 import { insertJobSchema, insertUserSchema } from "../shared/schema.js";
 import { z } from "zod";
+import { hashPassword, publicUser, verifyPassword } from "./password.js";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
   
-  // Simple login (demo - no real password hashing for MVP)
+  // Login. Passwords are stored as scrypt hashes (see password.ts).
+  // There are still no sessions or tokens, so this is a demo-grade login.
   app.post("/api/auth/login", async (req, res) => {
     try {
       const { email, password } = req.body;
 
-      if (!email || !password) {
+      if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
         return res.status(400).json({ error: "Email and password required" });
       }
 
       const user = await storage.getUserByEmail(email);
 
-      if (!user || user.password !== password) {
+      if (!user || !verifyPassword(password, user.password)) {
         return res.status(401).json({ error: "Invalid credentials" });
       }
 
@@ -38,7 +40,7 @@ export async function registerRoutes(
     }
   });
 
-  // Simple register (demo - no real password hashing for MVP)
+  // Register. The password is hashed before it is stored.
   app.post("/api/auth/register", async (req, res) => {
     try {
       const validatedData = insertUserSchema.parse(req.body);
@@ -48,7 +50,7 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Email already registered" });
       }
 
-      const user = await storage.createUser(validatedData);
+      const user = await storage.createUser({ ...validatedData, password: hashPassword(validatedData.password) });
       res.status(201).json({
         id: user.id,
         email: user.email,
@@ -217,7 +219,7 @@ export async function registerRoutes(
       }
 
       const updatedUser = await storage.updateUser(userId, { phone, accessibilityTags });
-      res.json(updatedUser);
+      res.json(updatedUser ? publicUser(updatedUser) : updatedUser);
     } catch (error) {
       res.status(500).json({ error: "Failed to update user profile" });
     }
@@ -226,17 +228,27 @@ export async function registerRoutes(
   // Process payment for completed job
   app.post("/api/payments/process", async (req, res) => {
     try {
-      const { jobId, helperId, requesterId, amount } = req.body;
+      // Everything that matters (who, how much) comes from the stored job,
+      // never from the request body: a client-supplied amount or helper id
+      // would let anyone mint payments. Job completion already records a
+      // payment, so this is idempotent and only fills one in if it is missing.
+      const { jobId } = req.body;
 
-      if (!jobId || !helperId || !requesterId || !amount) {
-        return res.status(400).json({ error: "Missing required payment fields" });
+      if (typeof jobId !== "string" || !jobId) {
+        return res.status(400).json({ error: "jobId is required" });
       }
 
-      // Get the job to verify it's completed
       const job = await storage.getJob(jobId);
-      if (!job || job.status !== "completed") {
+      if (!job || job.status !== "completed" || !job.helperId) {
         return res.status(400).json({ error: "Job must be completed to process payment" });
       }
+      if (job.paymentInfo) {
+        return res.status(409).json({ error: "Payment already processed", paymentInfo: job.paymentInfo });
+      }
+
+      const helperId = job.helperId;
+      const requesterId = job.requesterId;
+      const amount = job.price;
 
       // Calculate service fee (5-10% as specified in PRD)
       const serviceFeePercentage = 0.075; // 7.5% as middle ground
